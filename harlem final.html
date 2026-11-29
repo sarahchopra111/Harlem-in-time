@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Harlem in Time: Who Gets Remembered?</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700;900&display=swap">
+<style>
+:root{
+ --ink:#211d19;--ink2:#29241f;--paper:#f1e8d5;--paper2:#faf5e9;
+ --blue:#164bff;--muted:#b9ad98;--line:#8e8372;
+ --lit:#164bff;--mus:#812e2b;--perf:#477c72;--act:#b46b3f;--art:#6d79a8;--sch:#98734d;
+}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%}
+body{background:var(--paper);color:var(--ink);font:400 16px/1.55 "DM Sans",Arial,sans-serif;overflow:hidden}
+#map{position:fixed;inset:0;background:#ded6c2}
+.leaflet-container{font-family:inherit}
+.leaflet-control-attribution{background:rgba(241,232,213,.88)!important;color:var(--ink)!important}
+.leaflet-control-attribution a{color:var(--ink)!important}
+.top{position:fixed;top:0;left:0;right:0;z-index:500;display:flex;gap:16px;align-items:center;justify-content:space-between;padding:17px 24px;background:linear-gradient(var(--paper) 5%,rgba(241,232,213,.92) 72%,transparent);pointer-events:none}
+.top>*{pointer-events:auto}
+.brand{font:700 25px/1.05 "Playfair Display",Georgia,serif;color:var(--ink)}
+.brand small{display:block;font:600 11px "DM Sans",sans-serif;letter-spacing:1.8px;text-transform:uppercase;color:#6a6054;margin-top:6px}
+.count{font-size:12px;font-weight:700;letter-spacing:.5px;color:var(--blue);border:1px solid var(--blue);padding:6px 12px;background:var(--paper2);white-space:nowrap}
+.legend{position:fixed;left:20px;top:90px;z-index:500;display:flex;flex-direction:column;gap:7px;font-size:12px;color:var(--ink);background:rgba(241,232,213,.94);padding:13px 15px;border:1px solid #b9ad98;box-shadow:5px 5px 0 rgba(33,29,25,.10)}
+.legend i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:8px}
+.pin{width:22px;height:22px;border-radius:50%;border:3px solid var(--paper);background:var(--c);box-shadow:0 0 0 1px var(--ink);opacity:.58;transition:all .3s}
+.pin.now{opacity:1;transform:scale(1.35);box-shadow:0 0 0 2px var(--paper),0 0 0 5px var(--blue);animation:pulse 1.8s infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 2px var(--paper),0 0 0 8px rgba(22,75,255,.25)}}
+#card{position:fixed;z-index:600;right:20px;top:90px;bottom:175px;width:380px;max-width:calc(100% - 40px);overflow:auto;background:var(--paper2);color:var(--ink);border:1px solid #b9ad98;box-shadow:8px 8px 0 rgba(33,29,25,.14);padding:24px 24px 20px}
+#card .when{font:600 11px "DM Sans";letter-spacing:1.5px;text-transform:uppercase;color:#6a6054}
+#card h2{font:700 30px/1.1 "Playfair Display",Georgia,serif;margin:8px 0 10px}
+#card .where{color:var(--blue);font-size:14px;margin-bottom:12px}
+#card p{margin-bottom:12px;max-width:62ch}
+.tag{display:inline-block;font-size:11px;letter-spacing:1px;text-transform:uppercase;padding:4px 10px;background:var(--c);color:white;font-weight:700;margin-bottom:12px}
+button{font:inherit;cursor:pointer}
+.reveal{width:100%;padding:12px 16px;border:1px solid var(--blue);background:var(--blue);color:white;font-weight:700;letter-spacing:.5px;margin:4px 0 12px;transition:background .2s,color .2s}
+.reveal:hover,.reveal:focus-visible{background:transparent;color:var(--blue)}
+.who{background:#e6dac2;color:var(--ink);padding:14px 16px;border-left:3px solid var(--blue);margin-bottom:12px}
+.who b{font:700 20px "Playfair Display",Georgia,serif;display:block;margin-bottom:4px}
+.think{border-left:2px solid var(--blue);padding-left:12px;color:#6a6054;font-style:italic}
+.dock{position:fixed;z-index:700;left:0;right:0;bottom:0;padding:18px 24px 17px;background:linear-gradient(transparent,rgba(33,29,25,.97) 24%);color:var(--paper)}
+.row{display:flex;align-items:center;gap:20px}
+.year{font:700 clamp(56px,10vw,104px)/.9 "Playfair Display",Georgia,serif;color:var(--paper);min-width:2.5ch}
+.era{font-size:12px;color:#d4c8b3;max-width:26ch;line-height:1.3}
+.slider{flex:1;position:relative}
+.play{width:46px;height:46px;border-radius:50%;border:0;background:var(--blue);color:white;font-size:17px;flex-shrink:0}
+.play:hover{background:white;color:var(--blue)}
+input[type=range]{width:100%;accent-color:var(--blue);height:28px}
+.ticks{display:flex;justify-content:space-between;font-size:11px;color:#d4c8b3;padding:0 6px}
+.ticks button{background:none;border:0;color:inherit;padding:4px 2px;font:600 11px "DM Sans"}
+.ticks button.on{color:#8eabff;font-weight:700}
+#intro{position:fixed;inset:0;z-index:900;background:var(--paper);color:var(--ink);display:flex;align-items:center;justify-content:center;padding:28px}
+#intro div{width:min(760px,100%);border-left:4px solid var(--blue);padding:12px 0 12px 34px}
+#intro .eyebrow{font:700 11px "DM Sans";letter-spacing:2px;text-transform:uppercase;color:var(--blue);margin-bottom:22px}
+#intro h1{font:900 clamp(48px,8vw,88px)/.95 "Playfair Display",Georgia,serif;letter-spacing:-2px;margin-bottom:22px;max-width:700px}
+#intro h1 em{color:var(--blue);font-weight:500}
+#intro p{font-size:17px;color:#62594f;margin-bottom:12px;max-width:620px}
+#intro .intro-note{font-size:13px;color:#7b7063;margin-top:20px}
+#intro .go{margin-top:22px;padding:14px 22px;background:var(--blue);color:white;border:1px solid var(--blue);font:700 12px "DM Sans";letter-spacing:1px;text-transform:uppercase}
+#intro .go:hover{background:transparent;color:var(--blue)}
+:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+@media(max-width:760px){
+ .legend{display:none}
+ #card{left:8px;right:8px;top:auto;bottom:150px;width:auto;max-width:none;max-height:42vh;padding:16px}
+ #card h2{font-size:24px}
+ .dock{padding:10px 12px 12px}.era{display:none}.row{gap:10px}
+ .ticks button:nth-child(even){display:none}
+ #intro div{padding-left:20px}#intro p{font-size:15px}
+}
+@media(prefers-reduced-motion:reduce){.pin.now{animation:none}}
+</style>
+</head>
+<body>
+<div id="intro"><div>
+<div class="eyebrow">A digital exhibition · Harlem, New York · 1919—1937</div>
+<h1>Harlem in Time:<br><em>Who gets remembered?</em></h1>
+<p>During the Harlem Renaissance, a remarkable community of Black artists, writers, musicians, performers and thinkers reshaped American culture.</p>
+<p>We know some of the names. This interactive timeline looks beyond the familiar icons to uncover the editors, educators, performers and cultural contributors who helped make the movement possible.</p>
+<p class="intro-note">Explore the places, follow the years and discover the people behind the story.</p>
+<button class="go" id="begin">Enter the exhibition ↗</button>
+</div></div>
+
+<div id="map" role="application" aria-label="Map of Harlem Renaissance places over time"></div>
+
+<div class="top">
+<div class="brand">Harlem in Time<small>Who gets remembered?</small></div>
+<div class="count" id="count" aria-live="polite"></div>
+</div>
+<div class="legend" id="legend"></div>
+
+<article id="card" aria-live="polite"></article>
+
+<div class="dock">
+<div class="row">
+<button class="play" id="play" aria-label="Play timeline">▶</button>
+<div class="year" id="year">1919</div>
+<div class="era" id="era"></div>
+<div class="slider">
+<input type="range" id="slider" min="0" value="0" aria-label="Timeline">
+<div class="ticks" id="ticks"></div>
+</div>
+</div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+/* ---------- CONTENT: edit this list to add or fix events (verify facts with your group) ---------- */
+const FIELDS={Literature:'--lit',Music:'--mus',Performance:'--perf',Activism:'--act',Art:'--art',Scholarship:'--sch'};
+const E=[
+{y:1919,t:'The Hellfighters march home',p:'Fifth Avenue into Harlem',ll:[40.7985,-73.952],f:'Music',
+ s:'The 369th Infantry, returning from World War I, marched up Fifth Avenue and into Harlem on February 17. Crowds packed the streets. Their band played music that many New Yorkers were hearing for the first time.',
+ who:'James Reese Europe',r:'Bandleader of the 369th. His band helped carry early jazz and ragtime to audiences in Europe and at home.',
+ q:'Why might a returning army band shape a city’s music?'},
+{y:1920,t:'Garvey’s Liberty Hall',p:'West 138th Street',ll:[40.8167,-73.942],f:'Activism',
+ s:'The Universal Negro Improvement Association drew huge crowds in Harlem. Its 1920 convention and parade put Black pride and self-determination at the centre of the city’s conversation.',
+ who:'Amy Jacques Garvey',r:'Writer and editor who ran the women’s page of the UNIA paper, Negro World, and argued for women’s leadership.',
+ q:'Who do we picture leading a movement, and who is behind the page?'},
+{y:1921,t:'Shuffle Along',p:'63rd Street Music Hall',ll:[40.7712,-73.9825],f:'Performance',
+ s:'A musical written and performed by Black artists opened on Broadway and became a hit. It showed that Black theatre could sell tickets and opened doors for others.',
+ who:'Florence Mills',r:'Singer and dancer who rose to stardom in the show, then became an international star before her early death in 1927.',
+ q:'This happened outside Harlem. Why does it still belong in the story?'},
+{y:1923,t:'Opportunity magazine',p:'National Urban League offices',ll:[40.7399,-73.9855],f:'Literature',
+ s:'The Urban League launched a magazine that published Black writers and later ran literary contests. Being in print gave young poets their first audience.',
+ who:'Charles S. Johnson',r:'The sociologist who edited Opportunity and connected young writers with publishers and patrons.',
+ q:'How does an editor change who gets heard?'},
+{y:1924,t:'The Civic Club dinner',p:'Greenwich Village',ll:[40.7355,-73.997],f:'Literature',
+ s:'Black writers and white publishers met at a dinner in Manhattan that is often seen as a turning point. Editors left with new names to publish.',
+ who:'Jessie Redmon Fauset',r:'Literary editor of The Crisis. She championed Langston Hughes, Countee Cullen and Jean Toomer, and wrote novels herself.',
+ q:'Who opens the door for famous writers?'},
+{y:1925,t:'“Harlem: Mecca of the New Negro”',p:'Survey Graphic issue',ll:[40.813,-73.944],f:'Scholarship',
+ s:'A special magazine issue introduced Harlem’s writers and thinkers to a national audience. It grew into the book The New Negro, a founding text of the movement.',
+ who:'Winold Reiss',r:'German-born artist whose portraits of Harlem residents illustrated the issue and set a new look for Black portraiture in print.',
+ q:'What do the pictures add to the words?'},
+{y:1926,t:'The Savoy Ballroom',p:'Lenox Avenue, 140th to 141st',ll:[40.8187,-73.9378],f:'Music',
+ s:'The Savoy opened with a dance floor that took up a whole block. Black and white dancers shared it, and new steps like the Lindy Hop grew there.',
+ who:'Chick Webb',r:'Drummer and bandleader whose orchestra ruled the Savoy from the early 1930s and launched singer Ella Fitzgerald.',
+ q:'How do dance floors create culture?'},
+{y:1926,t:'Fire!!',p:'A rooming house on West 136th',ll:[40.815,-73.943],f:'Literature',
+ s:'A group of young artists published one magazine on their own terms, without waiting for approval from older leaders. It had a single issue but a long influence.',
+ who:'Richard Bruce Nugent',r:'Writer and painter whose story “Smoke, Lilies and Jade” in Fire!! was an early, daring portrayal of queer Black life.',
+ q:'What is the value of a project that lasts one issue?'},
+{y:1926,t:'The Schomburg collection',p:'135th Street Library',ll:[40.8146,-73.9399],f:'Scholarship',
+ s:'The library bought Arturo Schomburg’s huge collection of books, art and papers about people of African descent. It became the Schomburg Center.',
+ who:'Ernestine Rose',r:'Librarian who led the 135th Street branch and made it a community hub for reading, exhibits and meetings.',
+ q:'Who decides what a city keeps?'},
+{y:1927,t:'Duke Ellington at the Cotton Club',p:'Lenox Avenue and 142nd',ll:[40.8205,-73.9387],f:'Music',
+ s:'Ellington’s orchestra began a long stay at a club whose audience was white, even though the performers were Black and the club was in Black Harlem.',
+ who:'Bubber Miley',r:'Trumpeter whose growling, muted sound shaped Ellington’s early style.',
+ q:'Who got the stage, and who got the seats?'},
+{y:1928,t:'Quicksand',p:'135th Street Library',ll:[40.8152,-73.9407],f:'Literature',
+ s:'Nella Larsen published a novel about identity and belonging. A second novel, Passing, followed, and critics today read both as landmarks.',
+ who:'Nella Larsen',r:'Novelist who also worked as a librarian at the 135th Street branch. She wrote in her spare time and then largely disappeared from public view.',
+ q:'Why do some writers fade from memory?'},
+{y:1934,t:'Amateur Night at the Apollo',p:'125th Street',ll:[40.81,-73.95],f:'Performance',
+ s:'The Apollo Theater began welcoming Black audiences, and Amateur Night let unknown performers win the crowd. Ella Fitzgerald won in November 1934.',
+ who:'Ralph Cooper',r:'Actor and host who started Amateur Night at another Harlem theatre and brought it to the Apollo.',
+ q:'What does a stage need besides a star?'},
+{y:1937,t:'Harlem Community Art Center',p:'Lenox Avenue at 125th',ll:[40.8085,-73.945],f:'Art',
+ s:'With government funding in the Depression, the center offered art classes to local people, including many young painters who later became famous.',
+ who:'Augusta Savage',r:'Sculptor and teacher who directed the center. Her students included Jacob Lawrence and Gwendolyn Knight.',
+ q:'How does teaching keep a movement alive?'}
+];
+/* ---------- APP ---------- */
+const $=id=>document.getElementById(id);
+const col=f=>`var(${FIELDS[f]})`;
+const map=L.map('map',{zoomControl:true,minZoom:11}).setView([40.812,-73.945],14);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap contributors'}).addTo(map);
+const seen=new Set();let cur=0,timer=null;
+const icon=(e,now)=>L.divIcon({className:'',iconSize:[22,22],iconAnchor:[11,11],html:`<div class="pin${now?' now':''}" style="--c:${col(e.f)}"></div>`});
+E.forEach((e,i)=>{e.m=L.marker(e.ll,{icon:icon(e,false),title:e.t,keyboard:true}).on('click',()=>go(i))});
+$('slider').max=E.length-1;
+$('legend').innerHTML=Object.keys(FIELDS).map(f=>`<span><i style="background:${col(f)}"></i>${f}</span>`).join('');
+$('ticks').innerHTML=E.map((e,i)=>`<button data-i="${i}" aria-label="${e.y}: ${e.t}">${e.y}</button>`).join('');
+$('ticks').onclick=ev=>{const b=ev.target.closest('button');if(b)go(+b.dataset.i)};
+const era=y=>y<=1923?'Roots: soldiers return, new voices find print':y<=1929?'The flowering: books, clubs and ballrooms':'Hard times, new homes for art';
+function esc(s){return s.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))}
+function go(i,fly=true){
+ cur=i;const e=E[i];
+ E.forEach((x,j)=>{
+  if(j<=i){if(!map.hasLayer(x.m))x.m.addTo(map);x.m.setIcon(icon(x,j===i))}
+  else if(map.hasLayer(x.m))map.removeLayer(x.m);
+ });
+ $('slider').value=i;$('year').textContent=e.y;$('era').textContent=era(e.y);
+ document.querySelectorAll('.ticks button').forEach((b,j)=>b.classList.toggle('on',j===i));
+ if(fly)map.flyTo(e.ll,e.y===1923||e.y===1924||e.y===1921?12:15,{duration:1.1});
+ const done=seen.has(i);
+ $('card').innerHTML=`<div class="when">${e.y} · ${esc(e.p)}</div><h2>${esc(e.t)}</h2>
+ <span class="tag" style="--c:${col(e.f)}">${e.f}</span><p>${esc(e.s)}</p>
+ ${done?who(e):`<button class="reveal" id="rv">Who was behind it?</button>`}
+ <p class="think">${esc(e.q)}</p>`;
+ const rv=$('rv');if(rv)rv.onclick=()=>{seen.add(i);rv.outerHTML=who(e);count()};
+ count();
+}
+function who(e){return `<div class="who"><b>${esc(e.who)}</b>${esc(e.r)}</div>`}
+function count(){$('count').textContent=seen.size===E.length?'All voices found ✦ ':`${seen.size} of ${E.length} voices found`}
+function stop(){clearInterval(timer);timer=null;$('play').textContent='▶';$('play').setAttribute('aria-label','Play timeline')}
+$('play').onclick=()=>{
+ if(timer)return stop();
+ $('play').textContent='❚❚';$('play').setAttribute('aria-label','Pause timeline');
+ if(cur>=E.length-1)go(0);
+ timer=setInterval(()=>{if(cur>=E.length-1)return stop();go(cur+1)},7000);
+};
+$('slider').oninput=ev=>{stop();go(+ev.target.value)};
+map.on('dragstart',()=>{});
+$('begin').onclick=()=>{$('intro').remove();go(0)};
+go(0,false);
+</script>
+</body>
+</html>
